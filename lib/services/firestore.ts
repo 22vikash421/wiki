@@ -1,0 +1,14 @@
+import { addDoc, collection, doc, getDoc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase/client';
+import type { Article, Blog, Comment, UserProfile } from '@/lib/types/content';
+export const collections={users:'users',articles:'articles',blogs:'blogs',categories:'categories',tags:'tags',comments:'comments',likes:'likes',bookmarks:'bookmarks',reports:'reports',notifications:'notifications'} as const;
+export async function upsertUser(profile:Partial<UserProfile>&{uid:string}){await setDoc(doc(db,collections.users,profile.uid),{...profile,updatedAt:serverTimestamp()},{merge:true})}
+export async function getPublishedArticles(count=12){const q=query(collection(db,collections.articles),where('status','==','published'),orderBy('updatedAt','desc'),limit(count));return (await getDocs(q)).docs.map(d=>({id:d.id,...d.data()} as Article))}
+export async function getLatestBlogs(count=6){const q=query(collection(db,collections.blogs),where('status','==','published'),orderBy('publishedAt','desc'),limit(count));return (await getDocs(q)).docs.map(d=>({id:d.id,...d.data()} as Blog))}
+export async function createArticle(article:Omit<Article,'id'|'views'|'likes'|'bookmarks'|'createdAt'|'updatedAt'>){return addDoc(collection(db,collections.articles),{...article,views:0,likes:0,bookmarks:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()})}
+export async function createBlog(blog:Omit<Blog,'id'|'views'|'likes'|'bookmarks'|'createdAt'|'updatedAt'>){return addDoc(collection(db,collections.blogs),{...blog,views:0,likes:0,bookmarks:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()})}
+export async function searchContent(term:string){const normalized=term.toLowerCase();const [articles,blogs]=await Promise.all([getDocs(query(collection(db,collections.articles),where('searchKeywords','array-contains',normalized),limit(20))),getDocs(query(collection(db,collections.blogs),where('searchKeywords','array-contains',normalized),limit(20)))]);return [...articles.docs,...blogs.docs].map(d=>({id:d.id,...d.data()}))}
+export async function addComment(comment:Omit<Comment,'id'|'likes'|'reports'|'createdAt'|'updatedAt'>){return addDoc(collection(db,collections.comments),{...comment,likes:[],reports:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()})}
+export async function trackView(type:'articles'|'blogs',id:string){await updateDoc(doc(db,type,id),{views:increment(1)})}
+export async function getContentBySlug(type:'articles'|'blogs',slug:string){const snap=await getDocs(query(collection(db,type),where('slug','==',slug),limit(1)));return snap.empty?null:{id:snap.docs[0].id,...snap.docs[0].data()}}
+export async function getUser(uid:string){const s=await getDoc(doc(db,collections.users,uid));return s.exists()?({uid:s.id,...s.data()} as UserProfile):null}

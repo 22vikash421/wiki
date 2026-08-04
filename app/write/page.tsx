@@ -1,0 +1,4 @@
+'use client';
+import dynamic from 'next/dynamic';import { useState } from 'react';
+const Editor=dynamic(()=>import('@/components/rich-text-editor').then(m=>m.RichTextEditor),{ssr:false});
+export default function Write(){const[html,setHtml]=useState('<h2>Start writing...</h2>');return <main className="mx-auto max-w-5xl px-4 py-10"><h1 className="text-4xl font-black">Create article or blog</h1><div className="mt-6 grid gap-4"><input className="rounded-2xl border bg-transparent px-5 py-4 text-2xl font-bold" placeholder="Title"/><input className="rounded-2xl border bg-transparent px-5 py-3" placeholder="Slug, categories, tags, SEO description"/><Editor value={html} onChange={setHtml}/><div className="flex gap-3"><button className="rounded-full border px-5 py-3">Save draft</button><button className="rounded-full bg-primary px-5 py-3 text-primary-foreground">Publish</button></div></div></main>}
